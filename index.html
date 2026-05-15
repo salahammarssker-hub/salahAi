@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>الذكاء الاصطناعي العالمي - النسخة الزجاجية</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        
+        body { 
+            margin: 0; 
+            background: linear-gradient(135deg, #00b4d8, #0077b6); 
+            height: 100dvh; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+            overflow: hidden;
+        }
+
+        #chat-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            width: 100%; 
+            max-width: 500px; 
+            height: 100dvh; 
+            display: flex; 
+            flex-direction: column;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        #header { 
+            background: rgba(255, 255, 255, 0.1); 
+            color: white; 
+            padding: 15px; 
+            text-align: center; 
+            font-weight: bold; 
+            font-size: 1.1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        #chat-box { 
+            flex-grow: 1; 
+            padding: 15px; 
+            overflow-y: auto; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 15px;
+        }
+
+        /* تصميم الرسائل الزجاجي */
+        .message { 
+            padding: 12px 18px; 
+            border-radius: 20px; 
+            max-width: 80%; 
+            font-size: 0.95rem;
+            backdrop-filter: blur(10px); /* تضبيب خلف الرسالة */
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        /* رسائل المستخدم (زجاج فيروزي) */
+        .user-msg { 
+            background: rgba(0, 180, 216, 0.4); 
+            color: white; 
+            align-self: flex-start; 
+            border-bottom-right-radius: 2px;
+        }
+
+        /* رسائل البوت (زجاج أبيض) */
+        .bot-msg { 
+            background: rgba(255, 255, 255, 0.25); 
+            color: #ffffff; 
+            align-self: flex-end; 
+            border-bottom-left-radius: 2px;
+        }
+
+        .msg-img { max-width: 100%; border-radius: 12px; margin-top: 5px; }
+
+        /* منطقة الإدخال */
+        #input-area {
+            display: flex;
+            align-items: center;
+            padding: 15px 10px;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        #user-input {
+            flex-grow: 1;
+            padding: 12px 15px;
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            outline: none;
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            font-size: 16px;
+            backdrop-filter: blur(5px);
+        }
+        
+        #user-input::placeholder { color: rgba(255, 255, 255, 0.6); }
+
+        .icon-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+            transition: 0.3s;
+        }
+
+        .plus-btn { background: rgba(255, 255, 255, 0.2); color: white; border: 1px solid rgba(255, 255, 255, 0.3); }
+        .send-btn { background: #00b4d8; color: white; }
+
+        .icon-btn:active { transform: scale(0.9); }
+    </style>
+</head>
+<body>
+
+    <div id="chat-container">
+        <div id="header">الذكاء الاصطناعي 🤖</div>
+        <div id="chat-box">
+            <div class="message bot-msg">مرحباً! أنا نظام ذكاء اصطناعي أتعلم منك مباشرة.</div>
+        </div>
+        <div id="input-area">
+            <button class="icon-btn send-btn" onclick="sendMessage()">➤</button>
+            <input type="text" id="user-input" placeholder="اكتب رسالتك..." onkeypress="handleKeyPress(event)">
+            <button class="icon-btn plus-btn" onclick="document.getElementById('image-upload').click()">+</button>
+            <input type="file" id="image-upload" accept="image/*" style="display:none" onchange="handleImageUpload(event)">
+        </div>
+    </div>
+
+    <script>
+        let textKnowledge = JSON.parse(localStorage.getItem('textKnowledge')) || {};
+        let imageKnowledge = JSON.parse(localStorage.getItem('imageKnowledge')) || {};
+        let currentState = "normal";
+        let pendingItem = "";
+
+        function addMessage(sender, text, imgSrc = null) {
+            const chatBox = document.getElementById("chat-box");
+            const msgDiv = document.createElement("div");
+            msgDiv.className = `message ${sender === "user" ? "user-msg" : "bot-msg"}`;
+            if (text) msgDiv.innerText = text;
+            if (imgSrc) {
+                const img = document.createElement("img");
+                img.src = imgSrc; img.className = "msg-img";
+                msgDiv.appendChild(img);
+            }
+            chatBox.appendChild(msgDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function sendMessage() {
+            const input = document.getElementById("user-input");
+            const text = input.value.trim();
+            if (!text) return;
+            addMessage("user", text);
+            input.value = "";
+
+            if (currentState === "normal") {
+                if (textKnowledge[text]) {
+                    setTimeout(() => addMessage("bot", textKnowledge[text]), 400);
+                } else if (imageKnowledge[text]) {
+                    setTimeout(() => addMessage("bot", "إليك المحتوى المطلوب:", imageKnowledge[text]), 400);
+                } else { 
+                    currentState = "learning_text"; 
+                    pendingItem = text; 
+                    setTimeout(() => addMessage("bot", "لم أتعلم الرد على هذا بعد، بماذا تنصحني أن أرد؟"), 400); 
+                }
+            } else if (currentState === "learning_text") {
+                textKnowledge[pendingItem] = text;
+                localStorage.setItem('textKnowledge', JSON.stringify(textKnowledge));
+                currentState = "normal";
+                addMessage("bot", "تم حفظ الرد في ذاكرتي بنجاح.");
+            } else if (currentState === "learning_image") {
+                imageKnowledge[text] = pendingItem;
+                localStorage.setItem('imageKnowledge', JSON.stringify(imageKnowledge));
+                currentState = "normal";
+                addMessage("bot", "تم ربط الصورة بالوصف وتخزينها.");
+            }
+        }
+
+        function handleKeyPress(e) { if (e.key === "Enter") sendMessage(); }
+
+        function handleImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                addMessage("user", "", e.target.result);
+                currentState = "learning_image";
+                pendingItem = e.target.result;
+                setTimeout(() => addMessage("bot", "ما هو الوصف المناسب لهذه الصورة؟"), 400);
+            };
+            reader.readAsDataURL(file);
+        }
+    </script>
+</body>
+</html>
